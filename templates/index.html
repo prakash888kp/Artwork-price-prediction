@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artwork Valuation System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            padding-top: 50px;
+        }
+
+        .container {
+            background-color: #1e293b;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            width: 600px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #38bdf8;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background-color: #334155;
+            color: white;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background-color: #2563eb;
+        }
+
+        #result {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #334155;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .price {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4ade80;
+            text-align: center;
+        }
+
+        .details {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>AI Artwork Valuation</h1>
+        <div class="form-group">
+            <label>Medium</label>
+            <select id="medium">
+                <option value="Oil">Oil on Canvas</option>
+                <option value="Acrylic">Acrylic</option>
+                <option value="Drawing">Drawing/Paper</option>
+                <option value="Sculpture">Sculpture</option>
+                <option value="Print">Print</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+        <div class="row" style="display: flex; gap: 20px;">
+            <div class="form-group" style="flex: 1;">
+                <label>Year Created</label>
+                <input type="number" id="year" value="1950">
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label>Dimensions (HxW cm)</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="number" id="height" placeholder="H" value="100">
+                    <input type="number" id="width" placeholder="W" value="80">
+                </div>
+            </div>
+        </div>
+        <div class="row" style="display: flex; gap: 20px;">
+            <div class="form-group" style="flex: 1;">
+                <label>Sale Year</label>
+                <input type="number" id="sale_year" value="2024" min="1990" max="2025">
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label>Provenance Score (0-10)</label>
+                <input type="number" id="provenance" step="0.1" value="7.5">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Market Momentum Index (-1 to 1)</label>
+            <input type="number" id="momentum" step="0.1" value="0.2">
+        </div>
+        <button onclick="predict()">Calculate Valuation</button>
+
+        <div id="result">
+            <div class="price" id="priceDisplay"></div>
+            <div class="details" id="breakdownDisplay"></div>
+        </div>
+    </div>
+
+    <script>
+        async function predict() {
+            const data = {
+                medium: document.getElementById('medium').value,
+                year: document.getElementById('year').value,
+                height: document.getElementById('height').value,
+                width: document.getElementById('width').value,
+                provenance: document.getElementById('provenance').value,
+                momentum: document.getElementById('momentum').value,
+                sale_year: document.getElementById('sale_year').value
+            };
+
+            const btn = document.querySelector('button');
+            btn.innerText = "Analyzing Market Trends...";
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    document.getElementById('result').style.display = 'block';
+                    document.getElementById('priceDisplay').innerText = result.prediction;
+                    document.getElementById('breakdownDisplay').innerHTML = `
+                        Market Phase: ${result.market_context}<br><br>
+                        RF: ${result.breakdown['Random Forest']} | XGB: ${result.breakdown['XGBoost']} | NN: ${result.breakdown['Neural Network']}
+                    `;
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (e) {
+                alert('Connection Error');
+            }
+            btn.innerText = "Calculate Valuation";
+        }
+    </script>
+</body>
+
+</html>
